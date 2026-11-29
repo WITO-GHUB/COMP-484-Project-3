@@ -45,6 +45,3 @@ To receive full credit and satisfy the "Creativity" component of the rubric, you
 | **Code Quality**    | Proper formatting, descriptive variable names, and comments.      | 15%    |
 | **UX & Creativity** | Random text selection, WPM/Error tracking, and overall polish.    | 10%    |
 
-## Submission Instructions
-
-Submit your github repo link in canvas. Make sure you add your github pages link in your README.md file.
