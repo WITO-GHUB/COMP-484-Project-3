@@ -34,11 +34,35 @@ function startTimer() {
 
 // Match the text entered with the provided text on the page:
 
+function match() {
+    let wordInput = testArea.value;
 
+    if (wordInput.length > 0) {
+        startTimer();
+    }
+
+    let matchWithOutput = outputText.substring(0, wordInput.length);
+
+    if (wordInput === outputText) {
+        console.log ("Exact match");
+    } else if (wordInput === matchWithOutput) {
+        console.log ("Correct");
+    } else {
+        console.log ("Mismatch detected");
+    }
+}
 // Start the timer:
+
+function startTimer(){
+    if (!timerRun) {
+        timerRun = true;
+        interval = setInterval(startTimer, 10);
+    }
+}
 
 
 // Reset everything:
 
 
 // Event listeners for keyboard input and the reset button:
+testArea.addEventListener("keyup", match, false);
