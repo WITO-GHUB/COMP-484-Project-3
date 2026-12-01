@@ -10,11 +10,20 @@ const paragraphs = ["The quick brown fox jumps over the lazy dog.", "The sun ain
     "From the halls of Montezuma, to the shores of Tripoli.", "California University State University of Northridge is a public university located in Northridge, California.", "This is my third project for the computer science class, COMP484 at California State University, Northridge"
 ]
 
+const colorIdle = "grey";
+const colorCorrect = "blue";
+const colorType = "red";
+const colorDone = "green";
+
+const storageKey = "typingTestTopScores";
+
 // Timer and session
 let timer = [0, 0, 0, 0];
 let interval;
 let timerRun = false;
 let errorCount = 0;
+let wasMatching = true;
+let testDone = false;
 
 // Add leading zero to numbers 9 or below (purely for aesthetics):
 function zeroes(time) {
@@ -24,6 +33,24 @@ function zeroes(time) {
     }
     return time;
 }
+
+function formatting(tick) {
+    
+    let minutes = Math.floor(tick / 6000);
+    let seconds = Math.floor(tick / 100) % 60;
+    let hundredths = ticks % 100;
+    return zeroes(minutes) + " : " + zeroes(seconds) + " : " + zeroes(hundredths);
+}
+
+function calculateWpm(characterCount, totalSeconds) {
+    
+    if (totalSeconds <= 0) {
+        return 0;
+    }
+    return Math.round((characterCount / 5) / (totalSeconds / 60));
+}
+
+
 
 // Run a standard minute/second/hundredths timer:
 function runTimer() {
@@ -36,26 +63,100 @@ function runTimer() {
     timer[2] = timer[3] - (timer[1] * 100) - (timer[0] * 6000);
 }
 
+function loadScores() {
+    
+    try {
+        let saved = JSON.parse(localStorage.getItem(storageKey));
+        return Array.isArray(saved) ?  saved : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveScore(tick, wpm) {
+
+    let scores= loadScores();
+    scores.push({tick: tick, wpm: wpm});
+    scores.sort(function(a, b) {
+        return a.ticks - b.ticks;
+    });
+    localStorage.setItem(storageKey, JSON.stringify(scores.slice(0,3)));
+    }
+
+function displayScores(){
+
+    let scores = loadScores();
+    scoreList.innerHTML ="";
+
+    scores.forEach(function(score) {
+        
+        let item = document.createElement("li");
+        item.textContent = formatTicks(score.tick) + " (" + score.wpm + " WPM)";
+        scoreLiset.appendChild(item);
+    });
+}
+
+function testFinished() {
+
+    clearInterval(interval);
+    interval = null;
+    timerRun = false;
+    testDone = true;
+
+    theTimer.innerHTML = formatTick(timer[3]);
+    let finalWpm = calculateWpm(originText.length, timer[3] / 100);
+    wpmDisplay.innerHTML = finalWpm;
+
+    testWrapper.style.borderColor = colorDone;
+    testArea.disabled = true;
+
+    saveScore(timer[3], finalWpm);
+    displayScores;
+}
+
 // Match the text entered with the provided text on the page:
 
 function match() {
 
-    let wordInput = testArea.value;
+   if (testDone) {
+     return;
+   }
 
-    if (wordInput.length > 0) {
-        startTimer();
+   let wordInput = testArea.value;
+
+   if (wordInput.length > 0) {
+    startTimer();
+   }
+
+   let matchWithOutput = originText.substring(0, wordInput.length);
+
+   if (wordInput === originText) {
+    finishTest();
+    return;
+   }
+
+   if (wordInput.length === 0) {
+    testWrapper.style.borderColor = colorIdle;
+    wasMatching = true;
+
+   } else if (wordInput === matchWithOutput) {
+    testWrapper.style.borderColor = colorCorrect;
+    wasMatching = true;
+
+   } else {
+    testWrapper.style.borderColor = colorType;
+
+    if (wasMatching) {
+        ++errorCount;
+        errorDisplay.innerHTML = errorCount;
     }
-
-    let matchWithOutput = originText.substring(0, wordInput.length);
-
-    if (wordInput === originText) {
-        console.log ("Exact match");
-    } else if (wordInput === matchWithOutput) {
-        console.log ("Correct");
-    } else {
-        console.log ("Mismatch detected");
+        wasMatching = false;
+   }
+        if (timer [3] >= 100) {
+        wpmDisplay.innerHTML = calculateWpm(testArea.value.length, timer[3] / 100);
     }
 }
+
 // Start the timer:
 
 function startTimer(){
@@ -88,9 +189,6 @@ function reset() {
     showParagraph();
 }
 
-// Event listeners for keyboard input and the reset button:
-testArea.addEventListener("keyup", match, false);
-resetButton.addEventListener("click", reset, false);
 
 // Show paragraph (random)
 
@@ -105,4 +203,9 @@ function showParagraph(){
     document.querySelector("#origin-text p").innerHTML = originText;
 }
 
+// Event listeners for keyboard input and the reset button:
+testArea.addEventListener("keyup", match, false);
+resetButton.addEventListener("click", reset, false);
+
 showParagraph();
+displayScores();
