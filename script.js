@@ -22,7 +22,7 @@ let timer = [0, 0, 0, 0];
 let interval;
 let timerRun = false;
 let errorCount = 0;
-let wasMatching = true;
+let previousLength = 0;
 let testDone = false;
 
 // Add leading zero to numbers 9 or below (purely for aesthetics):
@@ -38,7 +38,7 @@ function formatting(tick) {
     
     let minutes = Math.floor(tick / 6000);
     let seconds = Math.floor(tick / 100) % 60;
-    let hundredths = ticks % 100;
+    let hundredths = tick % 100;
     return zeroes(minutes) + " : " + zeroes(seconds) + " : " + zeroes(hundredths);
 }
 
@@ -78,7 +78,7 @@ function saveScore(tick, wpm) {
     let scores= loadScores();
     scores.push({tick: tick, wpm: wpm});
     scores.sort(function(a, b) {
-        return a.ticks - b.ticks;
+        return a.tick - b.tick;
     });
     localStorage.setItem(storageKey, JSON.stringify(scores.slice(0,3)));
     }
@@ -86,13 +86,18 @@ function saveScore(tick, wpm) {
 function displayScores(){
 
     let scores = loadScores();
-    scoreList.innerHTML ="";
+    scoreList.innerHTML = "";
+
+    if (scores.length === 0) {
+        scoreList.innerHTML = " No top scores yet"
+        return;
+    }
 
     scores.forEach(function(score) {
         
         let item = document.createElement("li");
-        item.textContent = formatTicks(score.tick) + " (" + score.wpm + " WPM)";
-        scoreLiset.appendChild(item);
+        item.textContent = formatting(score.tick) + " (" + score.wpm + " WPM)";
+        scoreList.appendChild(item);
     });
 }
 
@@ -103,7 +108,7 @@ function testFinished() {
     timerRun = false;
     testDone = true;
 
-    theTimer.innerHTML = formatTick(timer[3]);
+    theTimer.innerHTML = formatting(timer[3]);
     let finalWpm = calculateWpm(originText.length, timer[3] / 100);
     wpmDisplay.innerHTML = finalWpm;
 
@@ -111,7 +116,7 @@ function testFinished() {
     testArea.disabled = true;
 
     saveScore(timer[3], finalWpm);
-    displayScores;
+    displayScores();
 }
 
 // Match the text entered with the provided text on the page:
@@ -128,32 +133,34 @@ function match() {
     startTimer();
    }
 
-   let matchWithOutput = originText.substring(0, wordInput.length);
 
-   if (wordInput === originText) {
-    finishTest();
-    return;
-   }
+   if (wordInput.length > previousLength) {
 
-   if (wordInput.length === 0) {
-    testWrapper.style.borderColor = colorIdle;
-    wasMatching = true;
-
-   } else if (wordInput === matchWithOutput) {
-    testWrapper.style.borderColor = colorCorrect;
-    wasMatching = true;
-
-   } else {
-    testWrapper.style.borderColor = colorType;
-
-    if (wasMatching) {
-        ++errorCount;
+    let newIndex = wordInput.length - 1;
+    
+    if (wordInput[newIndex] !== originText[newIndex]) {
+        errorCount++
         errorDisplay.innerHTML = errorCount;
     }
-        wasMatching = false;
-   }
-        if (timer [3] >= 100) {
-        wpmDisplay.innerHTML = calculateWpm(testArea.value.length, timer[3] / 100);
+    }
+    previousLength = wordInput.length;
+
+    let matchWithOutput = originText.substring(0, wordInput.length);
+
+    if (wordInput === originText) {
+        testFinished();
+        return;
+    }
+
+    if (wordInput.length === 0) {
+        testWrapper.style.borderColor = colorIdle;
+    } else if (wordInput === matchWithOutput) {
+        testWrapper.style.borderColor = colorCorrect;
+    } else { testWrapper.style.borderColor = colorType;
+    }
+
+    if (timer[3] >= 200) {
+        wpmDisplay.innerHTML = calculateWpm(wordInput.length, timer[3] / 100);
     }
 }
 
@@ -175,8 +182,12 @@ function reset() {
     interval = null;
     timerRun = false;
     timer = [0, 0, 0, 0];
+    testDone = false;
+    wasMatching = true;
+    previousLength = 0;
 
     testArea.value= "";
+    testArea.disabled = false;
     testArea.focus();
 
     theTimer.innerHTML = "00:00:00";
